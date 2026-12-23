@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.invoice.by.delivery</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='invoice_delivery_addresses']" position="after">
+                <setting id="invoice_group_by_delivery" company_dependent="1"
+                         string="Group invoice lines by delivery"
+                         help="Print customer invoices and credit notes with one section per delivery order.">
+                    <field name="invoice_group_by_delivery"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

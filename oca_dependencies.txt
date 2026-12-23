@@ -1,3 +1,5 @@
 # OCA repositories the addons here depend on (OCA convention: name, URL, branch).
-# Tested with credit-control at 132de81e1cbc1e2ce5834689a72d25447d9e87e6.
+# Tested with credit-control at 132de81e1cbc1e2ce5834689a72d25447d9e87e6
+# and stock-logistics-workflow at 5814e94df86b525acfc2caf879895f6199431928.
 credit-control https://github.com/OCA/credit-control 20.0
+stock-logistics-workflow https://github.com/OCA/stock-logistics-workflow 20.0
