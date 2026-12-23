@@ -1,5 +1,7 @@
 # Bhinder Odoo Solutions: Odoo addons (20.0)
 
+[![ci](https://github.com/bhinderodoosolutions/odoo-addons/actions/workflows/ci.yml/badge.svg?branch=20.0)](https://github.com/bhinderodoosolutions/odoo-addons/actions/workflows/ci.yml)
+
 Odoo addons by Bhinder Odoo Solutions, in the OCA layout: each top-level folder is one addon.
 Branch `20.0` targets **Odoo 20.0 Community**; no other version or edition is claimed.
 
