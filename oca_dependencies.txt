@@ -1,0 +1,3 @@
+# OCA repositories the addons here depend on (OCA convention: name, URL, branch).
+# Tested with credit-control at 132de81e1cbc1e2ce5834689a72d25447d9e87e6.
+credit-control https://github.com/OCA/credit-control 20.0

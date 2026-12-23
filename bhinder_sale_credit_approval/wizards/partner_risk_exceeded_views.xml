@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="partner_risk_exceeded_wizard_credit_approval" model="ir.ui.view">
+        <field name="name">partner.risk.exceeded.wiz.form.credit.approval</field>
+        <field name="model">partner.risk.exceeded.wiz</field>
+        <field name="inherit_id" ref="account_financial_risk.partner_risk_exceeded_wizard"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/p" position="attributes">
+                <attribute name="invisible">is_credit_renewal</attribute>
+            </xpath>
+            <xpath expr="//form/p" position="after">
+                <field name="is_credit_renewal" invisible="1"/>
+                <p invisible="not is_credit_renewal">
+                    This confirmed order is above its approved credit amount.
+                </p>
+            </xpath>
+            <xpath expr="//group" position="after">
+                <field name="can_request_credit_approval" invisible="1"/>
+                <group invisible="not can_request_credit_approval">
+                    <field name="credit_approval_reason"
+                           placeholder="Why should Credit Control approve this order? (required)"/>
+                </group>
+            </xpath>
+            <xpath expr="//footer/button[@name='button_continue']" position="attributes">
+                <attribute name="invisible">not continue_method</attribute>
+            </xpath>
+            <xpath expr="//footer/button[@name='button_continue']" position="before">
+                <field name="continue_method" invisible="1"/>
+                <button string="Request Credit Approval"
+                        name="action_request_credit_approval"
+                        type="object"
+                        class="btn-primary"
+                        invisible="not can_request_credit_approval or is_credit_renewal"/>
+                <button string="Request Credit Renewal"
+                        name="action_request_credit_approval"
+                        type="object"
+                        class="btn-primary"
+                        invisible="not can_request_credit_approval or not is_credit_renewal"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

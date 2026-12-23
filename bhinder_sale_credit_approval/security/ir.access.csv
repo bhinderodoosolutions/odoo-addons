@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_sale_credit_approval_salesman_own,Credit approvals: own orders (salesperson),sale.credit.approval,sales_team.group_sale_salesman,cr,"['|', ('order_id.user_id', '=', user.id), ('order_id.user_id', '=', False)]"
+access_sale_credit_approval_salesman_all,Credit approvals: all orders (sales all documents),sale.credit.approval,sales_team.group_sale_salesman_all_leads,cr,
+access_sale_credit_approval_risk_user,Credit approvals: read (financial risk user),sale.credit.approval,account_financial_risk.group_account_financial_risk_user,r,
+access_sale_credit_approval_risk_manager,Credit approvals: decide (financial risk manager),sale.credit.approval,account_financial_risk.group_account_financial_risk_manager,cru,
+access_sale_credit_approval_company,Credit approvals: multi-company,sale.credit.approval,,crud,"[('company_id', 'in', company_ids)]"

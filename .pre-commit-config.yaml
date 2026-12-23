@@ -1,0 +1,25 @@
+# Lint for every addon in this repo (folders named bhinder_*).
+# Run: pre-commit run --all-files
+files: ^bhinder_[a-z_]+/
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--config=ruff.toml]
+      - id: ruff-format
+        args: [--config=ruff.toml]
+  - repo: https://github.com/OCA/pylint-odoo
+    rev: v10.1.0
+    hooks:
+      - id: pylint_odoo
+        # Short "x.y.z" manifest versions (Odoo prefixes the series), explicit
+        # installable/application keys, and Bhinder Odoo Solutions as the required author.
+        args:
+          - --load-plugins=pylint_odoo
+          - --disable=all
+          - --enable=odoolint
+          - --valid-odoo-versions=20.0
+          - --manifest-required-author=Bhinder Odoo Solutions
+          - --manifest-version-format=^\d+\.\d+\.\d+$
+          - --disable=manifest-superfluous-key

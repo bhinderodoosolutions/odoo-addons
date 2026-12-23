@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_credit_approval_view_list" model="ir.ui.view">
+        <field name="name">sale.credit.approval.list</field>
+        <field name="model">sale.credit.approval</field>
+        <field name="arch" type="xml">
+            <list create="0"
+                  decoration-info="state == 'pending'"
+                  decoration-success="state in ('approved', 'used')"
+                  decoration-danger="state == 'rejected'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="is_renewal" optional="show"/>
+                <field name="requested_by_id" widget="many2one_avatar_user"/>
+                <field name="requested_on"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_requested" sum="Total"/>
+                <field name="risk_total_snapshot" optional="hide"/>
+                <field name="credit_limit_snapshot" optional="hide"/>
+                <field name="decided_by_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="valid_until" optional="show"/>
+                <field name="decision_delay_hours" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'pending'"
+                       decoration-success="state in ('approved', 'used')"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_credit_approval_view_form" model="ir.ui.view">
+        <field name="name">sale.credit.approval.form</field>
+        <field name="model">sale.credit.approval</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="state != 'pending'"
+                            groups="account_financial_risk.group_account_financial_risk_manager"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            invisible="state != 'pending'"
+                            groups="account_financial_risk.group_account_financial_risk_manager"
+                            confirm="Reject this credit request? The decision note is sent to the salesperson."/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,approved,used"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Expired" bg_color="text-bg-warning"
+                            invisible="not is_expired"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Request">
+                            <field name="order_id"/>
+                            <field name="partner_id"/>
+                            <field name="is_renewal" invisible="not is_renewal"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="requested_by_id" widget="many2one_avatar_user"/>
+                            <field name="requested_on"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Credit position at request">
+                            <field name="order_currency_id" invisible="1"/>
+                            <field name="currency_id"/>
+                            <field name="order_amount_total" string="Order Total"/>
+                            <field name="amount_requested"/>
+                            <field name="credit_limit_snapshot"/>
+                            <field name="risk_total_snapshot"/>
+                            <field name="risk_sale_order_snapshot"/>
+                            <field name="risk_invoice_open_snapshot"/>
+                            <field name="risk_invoice_unpaid_snapshot"/>
+                        </group>
+                    </group>
+                    <group string="Reason">
+                        <field name="reason" nolabel="1" colspan="2"/>
+                        <field name="exception_msg" nolabel="1" colspan="2"
+                               invisible="not exception_msg" class="text-warning"/>
+                    </group>
+                    <group string="Decision">
+                        <group>
+                            <field name="decided_by_id" widget="many2one_avatar_user"/>
+                            <field name="decided_on"/>
+                            <field name="decision_delay_hours" invisible="not decided_on"/>
+                        </group>
+                        <group>
+                            <field name="is_expired" invisible="1"/>
+                            <field name="valid_until"/>
+                            <field name="used_on"/>
+                            <field name="credit_rate" invisible="not used_on"/>
+                        </group>
+                        <field name="decision_note" colspan="2"
+                               readonly="state != 'pending'"
+                               placeholder="Decision note (required to reject)"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sale_credit_approval_view_search" model="ir.ui.view">
+        <field name="name">sale.credit.approval.search</field>
+        <field name="model">sale.credit.approval</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="requested_by_id"/>
+                <filter name="to_decide_mine" string="To Decide by Me"
+                        domain="[('state', '=', 'pending'), ('activity_user_id', '=', uid)]"/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved, not used" domain="[('state', '=', 'approved')]"/>
+                <filter name="expired" string="Expired" domain="[('is_expired', '=', True)]"/>
+                <filter name="used" string="Used" domain="[('state', '=', 'used')]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="my_requests" string="My Requests" domain="[('requested_by_id', '=', uid)]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_requested_by" string="Requested By" context="{'group_by': 'requested_by_id'}"/>
+                    <filter name="group_decided_by" string="Decided By" context="{'group_by': 'decided_by_id'}"/>
+                    <filter name="group_month" string="Request Month" context="{'group_by': 'requested_on:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="sale_credit_approval_view_pivot" model="ir.ui.view">
+        <field name="name">sale.credit.approval.pivot</field>
+        <field name="model">sale.credit.approval</field>
+        <field name="arch" type="xml">
+            <pivot string="Credit Approvals">
+                <field name="requested_on" interval="month" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount_requested" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_sale_credit_approval" model="ir.actions.act_window">
+        <field name="name">Credit Approvals</field>
+        <field name="res_model">sale.credit.approval</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="search_view_id" ref="sale_credit_approval_view_search"/>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No credit approval requests yet</p>
+            <p>Requests are created from a quotation blocked by the customer's credit limit.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_sale_credit_approval"
+              name="Credit Approvals"
+              parent="sale.sale_order_menu"
+              action="action_sale_credit_approval"
+              sequence="30"
+              groups="sales_team.group_sale_salesman,account_financial_risk.group_account_financial_risk_user"/>
+
+    <menuitem id="menu_account_credit_approval"
+              name="Credit Approvals"
+              parent="account.menu_finance_receivables"
+              action="action_sale_credit_approval"
+              sequence="90"
+              groups="account_financial_risk.group_account_financial_risk_user"/>
+</odoo>

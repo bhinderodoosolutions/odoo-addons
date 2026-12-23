@@ -1,0 +1,93 @@
+# Lint and test every push and pull request on the 20.0 branch.
+name: ci
+
+on:
+  push:
+    branches: ["20.0"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pre-commit==4.0.1
+      - run: pre-commit run --all-files --show-diff-on-failure --color=never
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U odoo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: odoo-addons
+      - name: Odoo 20.0 Community
+        uses: actions/checkout@v4
+        with:
+          repository: odoo/odoo
+          ref: "20.0"
+          path: odoo
+          fetch-depth: 1
+      - name: OCA credit-control (tested commit)
+        uses: actions/checkout@v4
+        with:
+          repository: OCA/credit-control
+          ref: 132de81e1cbc1e2ce5834689a72d25447d9e87e6
+          path: credit-control
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: odoo/requirements.txt
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpq-dev libldap2-dev libsasl2-dev libxml2-dev libxslt1-dev libjpeg-dev
+      - run: pip install -r odoo/requirements.txt
+      - name: Addon tests on a fresh database
+        env:
+          PGPASSWORD: odoo
+        run: |
+          set -o pipefail
+          createdb -h localhost -U odoo ci_test
+          ./odoo/odoo-bin -d ci_test \
+            --db_host localhost --db_user odoo --db_password odoo \
+            --addons-path odoo/addons,odoo/odoo/addons,credit-control,odoo-addons \
+            -i bhinder_sale_credit_approval \
+            --test-enable --test-tags /bhinder_sale_credit_approval \
+            --stop-after-init --http-port 8099 --log-level=test \
+            2>&1 | tee odoo-test.log
+          # Odoo can exit 0 with failing tests: also fail on error lines, and require a non-empty, clean summary.
+          if grep -E " (ERROR|CRITICAL) |^FAIL:|^ERROR:" odoo-test.log; then exit 1; fi
+          grep -E "odoo.tests.result: 0 failed, 0 error\(s\) of [1-9][0-9]* tests" odoo-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odoo-test-log
+          path: odoo-test.log
+          retention-days: 7

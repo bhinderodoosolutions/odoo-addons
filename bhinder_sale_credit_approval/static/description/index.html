@@ -1,0 +1,160 @@
+<section class="container py-4">
+    <div class="row">
+        <div class="col-12 text-center">
+            <h2 class="mb-2">Sale Credit Hold Approval</h2>
+            <p class="lead mb-2">
+                Hold sales orders over a customer's credit limit until credit control approves them,
+                on top of OCA Financial Risk.
+            </p>
+            <p class="text-muted mb-0">
+                Odoo 20.0 Community. Tested only on Odoo 20.0 Community; no other version or edition is claimed.
+                Licence: AGPL-3.
+            </p>
+        </div>
+    </div>
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info mb-0" role="note">
+                An independently developed demonstration inspired by public Odoo community discussions.
+                It is not a client project and uses no client data.
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <h3>The problem</h3>
+    <p>
+        B2B companies that sell on credit terms want an order for a customer over its credit limit to be
+        <strong>held and approved by credit control</strong>, not just flagged.
+    </p>
+    <ul>
+        <li>Odoo 20 Community shows a warning on the quotation, but the salesperson can still confirm and the
+            warehouse can still ship.</li>
+        <li>OCA's <code>sale_financial_risk</code> adds a real block, but the salesperson hits a dead end: a popup
+            whose only way forward is a manager's <em>Continue</em> button. There is no request, no notification to
+            credit control, and no record of who approved what or why.</li>
+    </ul>
+    <p>
+        Credit limits, exposure and the blocks themselves stay standard OCA configuration. This addon adds only the
+        approval workflow around them.
+    </p>
+</section>
+
+<section class="container py-4">
+    <h3>What it adds</h3>
+    <ol>
+        <li><strong>Request:</strong> OCA's risk popup gets a <em>Request Credit Approval</em> button with a mandatory
+            reason. The quotation goes on credit hold.</li>
+        <li><strong>Notify:</strong> the configured credit approval responsible gets a to-do activity.</li>
+        <li><strong>Decide:</strong> a Financial Risk Manager approves, or rejects with a mandatory note. Requesters
+            can never decide on their own request. The salesperson is notified in the order chatter.</li>
+        <li><strong>Confirm:</strong> an approval lets that order be confirmed, for that customer and company, up to
+            the approved amount, until it expires (default 7 days, per company).</li>
+        <li><strong>Deliver:</strong> once used, the approval also lets that order's pick, pack, delivery and backorder
+            transfers through OCA's stock block, while the order stays within the approved amount.</li>
+        <li><strong>Renew:</strong> if a confirmed order grows beyond its approved amount, its transfers are held until
+            a renewal is approved (<em>Request Credit Renewal</em> on the order).</li>
+        <li><strong>Audit:</strong> every request, decision, manager override and cancellation is kept with the
+            customer's credit position at request time.</li>
+    </ol>
+</section>
+
+<section class="container py-4">
+    <h3>Screenshots</h3>
+    <p class="text-muted">Taken on a fresh demo database with fictional data (times in UTC).</p>
+
+    <h5 class="mt-4">1. The salesperson's order is over the limit</h5>
+    <p>OCA's popup now offers <em>Request Credit Approval</em>, with a reason.</p>
+    <img class="img-fluid border" src="01-request.png" alt="The OCA risk popup with Request Credit Approval"/>
+
+    <h5 class="mt-4">2. The credit controller gets a to-do</h5>
+    <p>One activity per pending request.</p>
+    <img class="img-fluid border" src="02-todo.png" alt="The credit controller's to-do on the pending request"/>
+
+    <h5 class="mt-4">3. The approval form</h5>
+    <p>The customer's credit position at the time of the request, the reason and the decision.</p>
+    <img class="img-fluid border" src="03-approval.png" alt="The approval form"/>
+
+    <h5 class="mt-4">4. The approved order confirms</h5>
+    <p>The chatter records who approved it, for how much and until when.</p>
+    <img class="img-fluid border" src="04-confirmed.png" alt="The confirmed order and its chatter"/>
+
+    <h5 class="mt-4">5. The approved order ships</h5>
+    <p>The delivery is validated although the customer is over its credit limit.</p>
+    <img class="img-fluid border" src="05-delivery.png" alt="The delivery, validated"/>
+
+    <h5 class="mt-4">6. The order grows after approval</h5>
+    <p>Its next delivery is refused until a renewal is approved.</p>
+    <img class="img-fluid border" src="06-ceiling.png" alt="The delivery refused over the approved amount"/>
+
+    <h5 class="mt-4">7. Every decision on record</h5>
+    <p>Approvals by state and customer.</p>
+    <img class="img-fluid border" src="07-pivot.png" alt="The approvals pivot"/>
+</section>
+
+<section class="container py-4">
+    <h3>Rules</h3>
+    <ul>
+        <li><strong>Ceiling:</strong> the approved amount is an order-specific hard ceiling. While a confirmed order is
+            above it, reservation and validation of its transfers are refused, whether or not the customer is over its
+            credit limit. Only an approved, unexpired renewal lifts it.</li>
+        <li><strong>Security:</strong> OCA skips its checks when the context key <code>bypass_risk</code> is set, and
+            RPC clients can set the context. This addon honours <code>bypass_risk</code> only for Financial Risk
+            Managers, or for orders that server code grants. OCA's <em>Continue</em> button is checked on the
+            server.</li>
+        <li><strong>Currency:</strong> the approved amount is stored in the customer's credit currency. At confirmation
+            the order is re-converted; if it then exceeds the approved amount, a new approval is needed.</li>
+    </ul>
+</section>
+
+<section class="container py-4">
+    <h3>Install and configure</h3>
+    <ol>
+        <li>Add <a href="https://github.com/OCA/credit-control/tree/20.0">OCA credit-control</a>, branch 20.0, to the
+            server's addons path. Installing this addon installs <code>account_financial_risk</code>,
+            <code>sale_financial_risk</code> and <code>stock_financial_risk</code>.</li>
+        <li>Install the <strong>Sales</strong> app (<code>sale_management</code>) if it isn't installed yet: without
+            it, Odoo hides the Sales menu and the <em>Credit Approvals</em> menu in it.</li>
+        <li>On each customer, under <em>Financial Risk</em>: set the credit limit and tick the exposure to include
+            (OCA). The tab is shown only to users in OCA's <em>Financial Risk / User</em> group.</li>
+        <li><em>Settings &gt; Invoicing &gt; Financial Risk</em>: set <strong>Credit approval responsible</strong> and
+            <strong>Credit approval validity</strong> (days). Leave <em>Allow sale order confirm over the risk</em>
+            off.</li>
+        <li>Give credit controllers the <em>Financial Risk / Manager</em> group.</li>
+    </ol>
+    <table class="table table-sm mt-3">
+        <thead>
+            <tr><th>Role</th><th>Group</th><th>Can</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Salesperson</td><td>Sales / User: Own Documents</td>
+                <td>Request (and renew); see requests on own orders</td></tr>
+            <tr><td>Sales all documents</td><td>Sales / User: All Documents</td><td>Request; see all requests</td></tr>
+            <tr><td>Credit controller</td><td>Financial Risk / Manager</td>
+                <td>Approve, reject, override with <em>Continue</em> (audited), see all</td></tr>
+            <tr><td>Finance read-only</td><td>Financial Risk / User</td><td>See all</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="container py-4">
+    <h3>Tests</h3>
+    <p>
+        86 automated tests on Odoo 20.0 Community cover the workflow, the security checks, the ceiling, currencies,
+        deliveries and the order lifecycle. All pass on a database without demo data. Demo data with three fictional
+        customers (one per path) loads with demo data only.
+    </p>
+</section>
+
+<section class="container py-4">
+    <h3>Limitations</h3>
+    <ul>
+        <li>Only Odoo 20.0 Community has been tested. It has not been used on a production database.</li>
+        <li>OCA's invoice posting check also trusts <code>bypass_risk</code>; this addon does not change invoice
+            posting.</li>
+        <li>Returns and receipts are not covered by an approval; automatic reservation by the scheduler is not
+            blocked.</li>
+        <li>No email templates, SMS or mobile approval: notifications use activities and the chatter.</li>
+    </ul>
+</section>

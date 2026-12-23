@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Demo data: the three paths described in the README's Demo section.
+    Fictional companies, people and amounts only. Loaded only with demo data.
+
+    Amounts are tax-free so that every figure in the walkthrough is exact.
+    Exposure comes from posted customer invoices, dated relative to the install date:
+      Northwind Supplies  limit 50,000   open invoice 3,200 (not due)   -> quotation 4,000 confirms
+      Harbor Retail       limit 20,000   open invoice 18,000 (not due)  -> quotation 5,000 is held
+      Delta Trading       limit 10,000   overdue invoice 2,400          -> quotation 1,500 is held
+    Delta's "Limit In Unpaid Invoices" of 1 means any overdue balance blocks new orders.
+-->
+<odoo noupdate="1">
+    <!-- Users. Demo passwords equal the login, as Odoo's own demo users do. -->
+    <record id="demo_user_sam" model="res.users">
+        <field name="name">Sam Sales</field>
+        <field name="login">sam</field>
+        <field name="password">sam</field>
+        <field name="email">sam.sales@example.com</field>
+        <field
+            name="group_ids"
+            eval="[(4, ref('base.group_user')), (4, ref('sales_team.group_sale_salesman'))]"
+        />
+    </record>
+    <record id="demo_user_casey" model="res.users">
+        <field name="name">Casey Credit</field>
+        <field name="login">casey</field>
+        <field name="password">casey</field>
+        <field name="email">casey.credit@example.com</field>
+        <field
+            name="group_ids"
+            eval="[
+                (4, ref('base.group_user')),
+                (4, ref('sales_team.group_sale_salesman_all_leads')),
+                (4, ref('account_financial_risk.group_account_financial_risk_manager')),
+            ]"
+        />
+    </record>
+    <record id="demo_user_wes" model="res.users">
+        <field name="name">Wes Warehouse</field>
+        <field name="login">wes</field>
+        <field name="password">wes</field>
+        <field name="email">wes.warehouse@example.com</field>
+        <field
+            name="group_ids"
+            eval="[(4, ref('base.group_user')), (4, ref('stock.group_stock_user'))]"
+        />
+    </record>
+
+    <!-- Company policy: show Odoo's own credit warning, hold over-risk orders (OCA), route requests to Casey. -->
+    <record id="base.main_company" model="res.company">
+        <field name="account_use_credit_limit" eval="True" />
+        <field name="allow_overrisk_sale_confirmation" eval="False" />
+        <field name="credit_approval_responsible_id" ref="demo_user_casey" />
+        <field name="credit_approval_validity_days">7</field>
+    </record>
+
+    <!-- Products: consumables without stock tracking, so deliveries need no inventory set-up. -->
+    <record id="demo_product_shelving" model="product.product">
+        <field name="name">Steel Shelving Unit</field>
+        <field name="type">consu</field>
+        <field name="list_price">500.0</field>
+        <field name="taxes_id" eval="[(5, 0, 0)]" />
+    </record>
+    <record id="demo_product_pallet" model="product.product">
+        <field name="name">Pallet Jack</field>
+        <field name="type">consu</field>
+        <field name="list_price">1000.0</field>
+        <field name="taxes_id" eval="[(5, 0, 0)]" />
+    </record>
+
+    <!-- Customers and their risk settings (OCA Financial Risk tab). -->
+    <record id="demo_partner_northwind" model="res.partner">
+        <field name="name">Northwind Supplies</field>
+        <field name="is_company" eval="True" />
+        <field name="customer_rank">1</field>
+        <field name="city">Springfield</field>
+        <field name="email">orders@northwind.example.com</field>
+        <field name="credit_limit">50000.0</field>
+        <field name="risk_sale_order_include" eval="True" />
+        <field name="risk_invoice_open_include" eval="True" />
+        <field name="risk_invoice_unpaid_include" eval="True" />
+    </record>
+    <record id="demo_partner_harbor" model="res.partner">
+        <field name="name">Harbor Retail</field>
+        <field name="is_company" eval="True" />
+        <field name="customer_rank">1</field>
+        <field name="city">Bayport</field>
+        <field name="email">purchasing@harbor.example.com</field>
+        <field name="credit_limit">20000.0</field>
+        <field name="risk_sale_order_include" eval="True" />
+        <field name="risk_invoice_open_include" eval="True" />
+        <field name="risk_invoice_unpaid_include" eval="True" />
+    </record>
+    <record id="demo_partner_delta" model="res.partner">
+        <field name="name">Delta Trading</field>
+        <field name="is_company" eval="True" />
+        <field name="customer_rank">1</field>
+        <field name="city">Riverton</field>
+        <field name="email">accounts@delta.example.com</field>
+        <field name="credit_limit">10000.0</field>
+        <field name="risk_sale_order_include" eval="True" />
+        <field name="risk_invoice_open_include" eval="True" />
+        <field name="risk_invoice_unpaid_include" eval="True" />
+        <field name="risk_invoice_unpaid_limit">1.0</field>
+    </record>
+
+    <!-- Existing exposure: posted customer invoices. -->
+    <record id="demo_invoice_northwind" model="account.move">
+        <field name="move_type">out_invoice</field>
+        <field name="partner_id" ref="demo_partner_northwind" />
+        <field
+            name="invoice_date"
+            eval="(DateTime.today() - relativedelta(days=10)).strftime('%Y-%m-%d')"
+        />
+        <field
+            name="invoice_date_due"
+            eval="(DateTime.today() + relativedelta(days=20)).strftime('%Y-%m-%d')"
+        />
+        <field
+            name="invoice_line_ids"
+            eval="[(0, 0, {
+                'product_id': ref('demo_product_shelving'),
+                'quantity': 4,
+                'price_unit': 800.0,
+                'tax_ids': [(5, 0, 0)],
+            })]"
+        />
+    </record>
+    <record id="demo_invoice_harbor" model="account.move">
+        <field name="move_type">out_invoice</field>
+        <field name="partner_id" ref="demo_partner_harbor" />
+        <field
+            name="invoice_date"
+            eval="(DateTime.today() - relativedelta(days=15)).strftime('%Y-%m-%d')"
+        />
+        <field
+            name="invoice_date_due"
+            eval="(DateTime.today() + relativedelta(days=15)).strftime('%Y-%m-%d')"
+        />
+        <field
+            name="invoice_line_ids"
+            eval="[(0, 0, {
+                'product_id': ref('demo_product_pallet'),
+                'quantity': 18,
+                'price_unit': 1000.0,
+                'tax_ids': [(5, 0, 0)],
+            })]"
+        />
+    </record>
+    <record id="demo_invoice_delta" model="account.move">
+        <field name="move_type">out_invoice</field>
+        <field name="partner_id" ref="demo_partner_delta" />
+        <field
+            name="invoice_date"
+            eval="(DateTime.today() - relativedelta(days=75)).strftime('%Y-%m-%d')"
+        />
+        <field
+            name="invoice_date_due"
+            eval="(DateTime.today() - relativedelta(days=45)).strftime('%Y-%m-%d')"
+        />
+        <field
+            name="invoice_line_ids"
+            eval="[(0, 0, {
+                'product_id': ref('demo_product_shelving'),
+                'quantity': 3,
+                'price_unit': 800.0,
+                'tax_ids': [(5, 0, 0)],
+            })]"
+        />
+    </record>
+    <function model="account.move" name="action_post">
+        <value
+            eval="[ref('demo_invoice_northwind'), ref('demo_invoice_harbor'), ref('demo_invoice_delta')]"
+        />
+    </function>
+
+    <!-- Quotations, one per path, owned by Sam. -->
+    <record id="demo_order_northwind" model="sale.order">
+        <field name="partner_id" ref="demo_partner_northwind" />
+        <field name="user_id" ref="demo_user_sam" />
+        <field
+            name="order_line"
+            eval="[(0, 0, {
+                'product_id': ref('demo_product_shelving'),
+                'product_uom_qty': 8,
+                'price_unit': 500.0,
+                'tax_ids': [(5, 0, 0)],
+            })]"
+        />
+    </record>
+    <record id="demo_order_harbor" model="sale.order">
+        <field name="partner_id" ref="demo_partner_harbor" />
+        <field name="user_id" ref="demo_user_sam" />
+        <field
+            name="order_line"
+            eval="[(0, 0, {
+                'product_id': ref('demo_product_pallet'),
+                'product_uom_qty': 5,
+                'price_unit': 1000.0,
+                'tax_ids': [(5, 0, 0)],
+            })]"
+        />
+    </record>
+    <record id="demo_order_delta" model="sale.order">
+        <field name="partner_id" ref="demo_partner_delta" />
+        <field name="user_id" ref="demo_user_sam" />
+        <field
+            name="order_line"
+            eval="[(0, 0, {
+                'product_id': ref('demo_product_shelving'),
+                'product_uom_qty': 3,
+                'price_unit': 500.0,
+                'tax_ids': [(5, 0, 0)],
+            })]"
+        />
+    </record>
+</odoo>
