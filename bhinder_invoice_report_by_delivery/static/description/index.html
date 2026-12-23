@@ -1,0 +1,62 @@
+<section class="container py-4">
+    <div class="row">
+        <div class="col-12 text-center">
+            <h2 class="mb-2">Invoice PDF Grouped by Delivery Order</h2>
+            <p class="lead mb-2">
+                Print customer invoices and credit notes with one section per delivery order.
+            </p>
+            <p class="text-muted mb-0">
+                Odoo 20.0 Community. Tested only on Odoo 20.0 Community; no other version or edition is claimed.
+                Licence: AGPL-3.
+            </p>
+        </div>
+    </div>
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info mb-0" role="note">
+                An independently developed demonstration inspired by public Odoo community discussions.
+                It is not a client project and uses no client data.
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <h3>The problem</h3>
+    <p>
+        A customer who receives an order in several deliveries wants to see which delivery each invoice line belongs
+        to, so they can check it against their delivery notes. Odoo 20 Community prints one flat list of lines.
+    </p>
+</section>
+
+<section class="container py-4">
+    <h3>What it does</h3>
+    <p>With the company setting <em>Group invoice lines by delivery</em> on, the PDF has one section per delivery
+        order, headed by the picking name and done date.</p>
+    <ul>
+        <li>A line shipped in <strong>one picking</strong> goes under that picking.</li>
+        <li>A line shipped in <strong>several pickings</strong> goes under <em>Several deliveries</em>, with each
+            picking and its quantity under the line.</li>
+        <li>Services, manual lines and down payments go under <em>Other lines</em>.</li>
+        <li>Lines are never split; subtotals, taxes and totals are unchanged. Credit notes from returns show the
+            return pickings. Vendor bills are not changed. With the setting off, the PDF is the standard one.</li>
+    </ul>
+    <p>The link between invoice lines and deliveries comes from OCA <code>sale_stock_picking_invoice_link</code>
+        (stock-logistics-workflow, branch 20.0).</p>
+</section>
+
+<section class="container py-4">
+    <h3>Screenshots</h3>
+    <img class="img img-fluid mb-3" src="01-invoice-by-delivery.png" alt="Invoice grouped by delivery"/>
+    <img class="img img-fluid mb-3" src="02-several-deliveries.png" alt="Several deliveries section"/>
+    <img class="img img-fluid mb-3" src="03-setting-off-standard.png" alt="Standard invoice, setting off"/>
+</section>
+
+<section class="container py-4">
+    <h3>Limits</h3>
+    <ul>
+        <li>Only Odoo 20.0 Community has been tested; it has not been used on a production database.</li>
+        <li>Lines that OCA does not link to a delivery are printed under <em>Other lines</em>.</li>
+        <li>Not covered: vendor bills, lot/serial numbers, Studio, localized layouts, EDI.</li>
+    </ul>
+</section>

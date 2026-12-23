@@ -58,6 +58,12 @@ jobs:
           repository: OCA/credit-control
           ref: 132de81e1cbc1e2ce5834689a72d25447d9e87e6
           path: credit-control
+      - name: OCA stock-logistics-workflow (tested commit)
+        uses: actions/checkout@v4
+        with:
+          repository: OCA/stock-logistics-workflow
+          ref: 5814e94df86b525acfc2caf879895f6199431928
+          path: stock-logistics-workflow
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -77,9 +83,9 @@ jobs:
           createdb -h localhost -U odoo ci_test
           ./odoo/odoo-bin -d ci_test \
             --db_host localhost --db_user odoo --db_password odoo \
-            --addons-path odoo/addons,odoo/odoo/addons,credit-control,odoo-addons \
-            -i bhinder_sale_credit_approval \
-            --test-enable --test-tags /bhinder_sale_credit_approval \
+            --addons-path odoo/addons,odoo/odoo/addons,credit-control,stock-logistics-workflow,odoo-addons \
+            -i bhinder_sale_credit_approval,bhinder_invoice_report_by_delivery \
+            --test-enable --test-tags /bhinder_sale_credit_approval,/bhinder_invoice_report_by_delivery \
             --stop-after-init --http-port 8099 --log-level=test \
             2>&1 | tee odoo-test.log
           # Odoo can exit 0 with failing tests: also fail on error lines, and require a non-empty, clean summary.

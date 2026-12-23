@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <!-- Compute the grouping once; "lines_to_report" falls back to the standard value. -->
+        <xpath expr="//t[@t-set='lines_to_report']" position="before">
+            <t t-set="delivery_report" t-value="o._get_delivery_report()"/>
+        </xpath>
+        <xpath expr="//t[@t-set='lines_to_report']" position="attributes">
+            <attribute name="t-value">delivery_report['lines'] if delivery_report else o._get_move_lines_to_report()</attribute>
+        </xpath>
+        <!-- A heading row before the first line of each group. -->
+        <xpath expr="//t[@t-foreach='lines_to_report']/t[@t-set='is_note']" position="before">
+            <t t-if="delivery_report and line.id in delivery_report['headings']">
+                <t t-set="delivery_group" t-value="delivery_report['headings'][line.id]"/>
+                <tr class="o_delivery_group_heading fw-bold" name="delivery_group_heading">
+                    <td colspan="99" class="border-top">
+                        <t t-if="delivery_group['kind'] == 'single'">
+                            <span class="o_delivery_picking" t-out="delivery_group['picking'].name"/>
+                            <t t-if="delivery_group['picking'].date_done">
+                                - <span t-out="delivery_group['picking'].date_done" t-options='{"widget": "date"}'/>
+                            </t>
+                        </t>
+                        <span t-elif="delivery_group['kind'] == 'several'">Several deliveries</span>
+                        <span t-else="">Other lines</span>
+                    </td>
+                </tr>
+            </t>
+        </xpath>
+        <!-- Pickings and quantities under a line shipped in several deliveries. -->
+        <xpath expr="//t[@t-foreach='lines_to_report']" position="inside">
+            <t t-if="delivery_report and line.id in delivery_report['details']">
+                <tr class="o_delivery_detail text-muted small" name="delivery_detail">
+                    <td colspan="99">
+                        <t t-foreach="delivery_report['details'][line.id]" t-as="detail">
+                            <div>
+                                <span t-out="detail[0].name"/>
+                                <t t-if="detail[0].date_done">
+                                    (<span t-out="detail[0].date_done" t-options='{"widget": "date"}'/>)
+                                </t>:
+                                <span t-out="detail[1]" t-options='{"widget": "float", "decimal_precision": "Product Unit"}'/>
+                                <span t-field="line.product_uom_id" groups="uom.group_uom"/>
+                            </div>
+                        </t>
+                    </td>
+                </tr>
+            </t>
+        </xpath>
+    </template>
+</odoo>

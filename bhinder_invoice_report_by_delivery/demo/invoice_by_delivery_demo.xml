@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Demo data: one fictional customer, one sale order delivered in two pickings, plus a
+    service line, invoiced once. Fictional names and example.com addresses only.
+
+    Order DEMO-BDR-0001 (no taxes, so the figures are exact):
+      Standing Desk  6 x 450   first picking 4, backorder picking 2  -> "Several deliveries"
+      Task Chair     4 x 120   first picking 4                       -> first picking
+      Desk Setup     1 x 90    service                               -> "Other lines"
+    The invoice is created and posted after both pickings are done. The company setting
+    "Group invoice lines by delivery" is switched on so that the demo invoice prints grouped.
+-->
+<odoo noupdate="1">
+    <record id="base.main_company" model="res.company">
+        <field name="invoice_group_by_delivery" eval="True" />
+    </record>
+
+    <record id="demo_product_desk" model="product.product">
+        <field name="name">Standing Desk</field>
+        <field name="type">consu</field>
+        <field name="list_price">450.0</field>
+        <field name="invoice_policy">delivery</field>
+        <field name="taxes_id" eval="[(5, 0, 0)]" />
+    </record>
+    <record id="demo_product_chair" model="product.product">
+        <field name="name">Task Chair</field>
+        <field name="type">consu</field>
+        <field name="list_price">120.0</field>
+        <field name="invoice_policy">delivery</field>
+        <field name="taxes_id" eval="[(5, 0, 0)]" />
+    </record>
+    <record id="demo_product_setup" model="product.product">
+        <field name="name">Desk Setup Service</field>
+        <field name="type">service</field>
+        <field name="list_price">90.0</field>
+        <field name="invoice_policy">order</field>
+        <field name="taxes_id" eval="[(5, 0, 0)]" />
+    </record>
+
+    <record id="demo_partner_willow" model="res.partner">
+        <field name="name">Willow Office Furnishings</field>
+        <field name="is_company" eval="True" />
+        <field name="customer_rank">1</field>
+        <field name="street">12 Example Street</field>
+        <field name="city">Springfield</field>
+        <field name="email">purchasing@willow.example.com</field>
+    </record>
+
+    <record id="demo_order" model="sale.order">
+        <field name="name">DEMO-BDR-0001</field>
+        <field name="partner_id" ref="demo_partner_willow" />
+        <field
+            name="order_line"
+            eval="[
+                (0, 0, {
+                    'product_id': ref('demo_product_desk'),
+                    'product_uom_qty': 6,
+                    'price_unit': 450.0,
+                    'tax_ids': [(5, 0, 0)],
+                }),
+                (0, 0, {
+                    'product_id': ref('demo_product_chair'),
+                    'product_uom_qty': 4,
+                    'price_unit': 120.0,
+                    'tax_ids': [(5, 0, 0)],
+                }),
+                (0, 0, {
+                    'product_id': ref('demo_product_setup'),
+                    'product_uom_qty': 1,
+                    'price_unit': 90.0,
+                    'tax_ids': [(5, 0, 0)],
+                }),
+            ]"
+        />
+    </record>
+    <function model="sale.order" name="action_confirm">
+        <value eval="[ref('demo_order')]" />
+    </function>
+
+    <!-- First picking: 4 desks and 4 chairs. The remaining 2 desks go to a backorder. -->
+    <function model="stock.move" name="write">
+        <value
+            model="stock.move"
+            search="[('picking_id.origin', '=', 'DEMO-BDR-0001'), ('product_id', '=', ref('demo_product_desk'))]"
+        />
+        <value eval="{'quantity': 4, 'picked': True}" />
+    </function>
+    <function model="stock.move" name="write">
+        <value
+            model="stock.move"
+            search="[('picking_id.origin', '=', 'DEMO-BDR-0001'), ('product_id', '=', ref('demo_product_chair'))]"
+        />
+        <value eval="{'quantity': 4, 'picked': True}" />
+    </function>
+    <function model="stock.picking" name="button_validate" context="{'skip_backorder': True}">
+        <value model="stock.picking" search="[('origin', '=', 'DEMO-BDR-0001')]" />
+    </function>
+
+    <!-- Second picking (the backorder): the last 2 desks. -->
+    <function model="stock.move" name="write">
+        <value
+            model="stock.move"
+            search="[('picking_id.origin', '=', 'DEMO-BDR-0001'), ('picking_id.state', '!=', 'done'), ('product_id', '=', ref('demo_product_desk'))]"
+        />
+        <value eval="{'quantity': 2, 'picked': True}" />
+    </function>
+    <function model="stock.picking" name="button_validate">
+        <value
+            model="stock.picking"
+            search="[('origin', '=', 'DEMO-BDR-0001'), ('state', '!=', 'done')]"
+        />
+    </function>
+
+    <function model="sale.order" name="_create_invoices">
+        <value eval="[ref('demo_order')]" />
+    </function>
+    <function model="account.move" name="action_post">
+        <value
+            model="account.move"
+            search="[('invoice_origin', '=', 'DEMO-BDR-0001'), ('state', '=', 'draft')]"
+        />
+    </function>
+</odoo>
