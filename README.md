@@ -17,6 +17,9 @@ Branch `20.0` targets **Odoo 20.0 Community**; no other version or edition is cl
 
 Each addon's README explains the problem it solves, how it works, its limits and its tests.
 
+Case study: [credit hold and approval for sales orders](docs/case-studies/credit-hold-approval.md) (demo, not client
+work).
+
 ## Install
 
 1. Get Odoo 20.0 Community and the OCA repositories listed in [`oca_dependencies.txt`](oca_dependencies.txt)
